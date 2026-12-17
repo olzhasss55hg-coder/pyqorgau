@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlignLeft,
   Crosshair,
   Info,
   Lightbulb,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import type {
   AnalysisResult,
+  LineInspection,
   Token,
   TokenInspection,
 } from '../analyzer/types';
@@ -17,8 +19,13 @@ interface CodeInspectorViewProps {
   analysis: AnalysisResult;
   selectedToken: Token | null;
   inspection: TokenInspection | null;
+  selectedLineRange: { start: number; end: number } | null;
+  lineInspection: LineInspection | null;
+  inspectorMode: 'token' | 'line';
   activeLine: number | null;
   onSelectToken: (token: Token) => void;
+  onSelectLineRange: (start: number, end: number) => void;
+  onChangeInspectorMode: (mode: 'token' | 'line') => void;
   onJumpToLine: (line: number) => void;
 }
 
@@ -69,11 +76,26 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
   analysis,
   selectedToken,
   inspection,
+  selectedLineRange,
+  lineInspection,
+  inspectorMode,
   activeLine,
   onSelectToken,
+  onSelectLineRange,
+  onChangeInspectorMode,
   onJumpToLine,
 }) => {
   const lineRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const [dragAnchor, setDragAnchor] = useState<number | null>(null);
+  const [isDraggingGutter, setIsDraggingGutter] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleMouseUp = () => {
+      setIsDraggingGutter(false);
+    };
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => window.removeEventListener('mouseup', handleMouseUp);
+  }, []);
 
   useEffect(() => {
     if (activeLine && lineRefs.current[activeLine]) {
@@ -86,13 +108,17 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
 
   const relatedLineSet = useMemo(() => {
     const set = new Set<number>();
-    if (inspection) {
-      for (const ref of inspection.references) {
+    const activeRefs =
+      inspectorMode === 'line'
+        ? lineInspection?.references
+        : inspection?.references;
+    if (activeRefs) {
+      for (const ref of activeRefs) {
         set.add(ref.line);
       }
     }
     return set;
-  }, [inspection]);
+  }, [inspectorMode, inspection, lineInspection]);
 
   const quickSymbols = useMemo(() => {
     const list: { label: string; token: Token }[] = [];
@@ -117,6 +143,35 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
     return list;
   }, [analysis]);
 
+  const handleGutterMouseDown = (
+    e: React.MouseEvent<HTMLButtonElement>,
+    lineNum: number
+  ) => {
+    e.preventDefault();
+    if (e.shiftKey && selectedLineRange) {
+      onSelectLineRange(selectedLineRange.start, lineNum);
+      return;
+    }
+    setDragAnchor(lineNum);
+    setIsDraggingGutter(true);
+    onSelectLineRange(lineNum, lineNum);
+  };
+
+  const handleGutterMouseEnter = (lineNum: number) => {
+    if (isDraggingGutter && dragAnchor !== null) {
+      onSelectLineRange(dragAnchor, lineNum);
+    }
+  };
+
+  const showLineMode = inspectorMode === 'line' && lineInspection !== null;
+  const showTokenMode = inspectorMode === 'token' && inspection !== null;
+
+  const rangeBadgeText = lineInspection
+    ? lineInspection.startLine === lineInspection.endLine
+      ? `${lineInspection.startLine}-жол`
+      : `${lineInspection.startLine}–${lineInspection.endLine}-жолдар`
+    : null;
+
   return (
     <div className="inspector-layout">
       {/* Left: Interactive Code Viewer */}
@@ -126,7 +181,7 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
             <MousePointerClick size={15} className="icon-accent" />
             <span>Интерактивті код</span>
             <span className="pane-hint">
-              — түсіндірмені көру үшін кез келген сөзді басыңыз
+              — сөзді немесе жол нөмірін басыңыз (Shift/сүйреу — бірнеше жол)
             </span>
           </div>
           <span className="line-count-badge">
@@ -134,11 +189,22 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
           </span>
         </div>
 
-        <div className="code-scroll-area mono" role="region" aria-label="Бағдарлама коды">
+        <div
+          className="code-scroll-area mono"
+          role="region"
+          aria-label="Бағдарлама коды"
+        >
           {analysis.lines.map((lineObj) => {
+            const isInSelectedRange =
+              inspectorMode === 'line' &&
+              selectedLineRange !== null &&
+              lineObj.lineNumber >= selectedLineRange.start &&
+              lineObj.lineNumber <= selectedLineRange.end;
             const isActive = activeLine === lineObj.lineNumber;
             const isRelated =
-              !isActive && relatedLineSet.has(lineObj.lineNumber);
+              !isActive &&
+              !isInSelectedRange &&
+              relatedLineSet.has(lineObj.lineNumber);
 
             return (
               <div
@@ -147,14 +213,19 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
                   lineRefs.current[lineObj.lineNumber] = el;
                 }}
                 className={`code-line ${isActive ? 'is-active' : ''} ${
-                  isRelated ? 'is-related' : ''
-                }`}
+                  isInSelectedRange ? 'is-range-selected' : ''
+                } ${isRelated ? 'is-related' : ''}`}
               >
                 <button
                   type="button"
                   className="line-number"
-                  onClick={() => onJumpToLine(lineObj.lineNumber)}
-                  title={`${lineObj.lineNumber}-жолды белгілеу`}
+                  onMouseDown={(e) =>
+                    handleGutterMouseDown(e, lineObj.lineNumber)
+                  }
+                  onMouseEnter={() =>
+                    handleGutterMouseEnter(lineObj.lineNumber)
+                  }
+                  title={`${lineObj.lineNumber}-жолды талдау (Shift+Click — аралықты таңдау)`}
                 >
                   {lineObj.lineNumber}
                 </button>
@@ -164,8 +235,11 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
                   ) : (
                     lineObj.tokens.map((tok) => {
                       const clickable = isTokenClickable(tok);
-                      const isSelected = selectedToken?.id === tok.id;
+                      const isSelected =
+                        inspectorMode === 'token' &&
+                        selectedToken?.id === tok.id;
                       const isSameSymbol =
+                        inspectorMode === 'token' &&
                         !isSelected &&
                         selectedToken?.symbolKey &&
                         tok.symbolKey === selectedToken.symbolKey;
@@ -206,30 +280,60 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
         </div>
       </div>
 
-      {/* Right: 4-Section Inspector Panel */}
+      {/* Right: Inspector Panel (Word Mode & Line Mode) */}
       <aside className="inspector-pane card" aria-label="Элемент инспекторы">
         <div className="pane-header">
           <div className="pane-title">
             <Crosshair size={15} className="icon-accent" />
             <span>Элемент инспекторы</span>
           </div>
-          {inspection && (
-            <span className="line-chip static">
-              {inspection.token.line}-жол
-            </span>
-          )}
+
+          <div className="inspector-header-right">
+            {inspection && lineInspection && (
+              <div className="mode-switch">
+                <button
+                  type="button"
+                  className={`mode-btn ${
+                    inspectorMode === 'token' ? 'is-active' : ''
+                  }`}
+                  onClick={() => onChangeInspectorMode('token')}
+                >
+                  Сөз
+                </button>
+                <button
+                  type="button"
+                  className={`mode-btn ${
+                    inspectorMode === 'line' ? 'is-active' : ''
+                  }`}
+                  onClick={() => onChangeInspectorMode('line')}
+                >
+                  Жол
+                </button>
+              </div>
+            )}
+
+            {showLineMode && rangeBadgeText && (
+              <span className="line-chip static">{rangeBadgeText}</span>
+            )}
+            {showTokenMode && inspection && (
+              <span className="line-chip static">
+                {inspection.token.line}-жол
+              </span>
+            )}
+          </div>
         </div>
 
-        {!inspection ? (
+        {!showLineMode && !showTokenMode ? (
           <div className="inspector-empty">
             <div className="empty-icon-wrap">
               <MousePointerClick size={26} />
             </div>
-            <h3>Сөзді немесе элементті басыңыз</h3>
+            <h3>Сөзді немесе жол нөмірін басыңыз</h3>
             <p>
-              Сол жақтағы кодтан кез келген сөзді таңдасаңыз, мұнда оның ресми
-              анықтамасы, қарапайым тілдегі мысалы және жол байланыстары
-              шығады.
+              Кез келген сөзді бассаңыз — оның анықтамасы мен байланыстары
+              шығады. Ал сол жақтағы <strong>жол нөмірін</strong> бассаңыз
+              (немесе Shift+Click арқылы бірнеше жолды таңдасаңыз) — сол жол мен
+              блоктың толық түсіндірмесі көрсетіледі.
             </p>
             {quickSymbols.length > 0 && (
               <div className="quick-symbols">
@@ -249,7 +353,83 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
               </div>
             )}
           </div>
-        ) : (
+        ) : showLineMode && lineInspection ? (
+          <div className="inspector-body">
+            {/* 1. Таңдалған жол / Блок */}
+            <div className="inspector-section">
+              <div className="inspector-label">
+                <AlignLeft size={13} />
+                <span>1. Таңдалған жол / Блок ({rangeBadgeText})</span>
+              </div>
+              <div className="line-hero-title">{lineInspection.title}</div>
+              <pre className="line-preview-box mono">
+                <code>{lineInspection.codePreview}</code>
+              </pre>
+            </div>
+
+            {/* 2. Жолдың қызметі */}
+            <div className="inspector-section">
+              <div className="inspector-label">
+                <Info size={13} />
+                <span>2. Жолдың қызметі (Не істейді және не үшін тұр?)</span>
+              </div>
+              <p className="definition-text">{lineInspection.purpose}</p>
+            </div>
+
+            {/* 3. Қарапайым тілде */}
+            <div className="inspector-section">
+              <div className="analogy-callout">
+                <div className="analogy-header">
+                  <Lightbulb size={15} />
+                  <span>Қарапайым тілде:</span>
+                </div>
+                <p className="analogy-text">{lineInspection.analogy}</p>
+              </div>
+            </div>
+
+            {/* 4. Байланысты жолдар */}
+            <div className="inspector-section">
+              <div className="inspector-label">
+                <Link2 size={13} />
+                <span>
+                  4. Байланысты жолдар ({lineInspection.references.length})
+                </span>
+              </div>
+
+              {lineInspection.references.length === 0 ? (
+                <p className="muted-note">
+                  Басқа жолдармен тікелей айнымалы немесе функция байланысы
+                  табылмады.
+                </p>
+              ) : (
+                <div className="references-list">
+                  {lineInspection.references.map((ref, idx) => {
+                    const isCurrent = ref.line === activeLine;
+                    return (
+                      <button
+                        key={`${ref.line}-${ref.role}-${idx}`}
+                        type="button"
+                        className={`reference-item ${
+                          isCurrent ? 'is-current' : ''
+                        }`}
+                        onClick={() => onJumpToLine(ref.line)}
+                      >
+                        <div className="ref-top">
+                          <span className="line-chip">{ref.line}-жол</span>
+                          <span className={`role-badge role-${ref.role}`}>
+                            {ref.roleLabel}
+                          </span>
+                          <span className="ref-scope">{ref.scope}</span>
+                        </div>
+                        <div className="ref-desc">{ref.description}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : inspection ? (
           <div className="inspector-body">
             {/* 1. Сөз / Элемент және санаты */}
             <div className="inspector-section">
@@ -334,7 +514,7 @@ export const CodeInspectorView: React.FC<CodeInspectorViewProps> = ({
               )}
             </div>
           </div>
-        )}
+        ) : null}
       </aside>
     </div>
   );

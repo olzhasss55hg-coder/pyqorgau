@@ -10,7 +10,7 @@ import {
   Sun,
   Upload,
 } from 'lucide-react';
-import { analyzeCode, inspectToken } from './analyzer/analyzer';
+import { analyzeCode, inspectLines, inspectToken } from './analyzer/analyzer';
 import { detectLanguage } from './analyzer/langDetect';
 import type { AnalysisResult, DetectedLanguage, Token } from './analyzer/types';
 import { CodeInspectorView } from './components/CodeInspectorView';
@@ -53,6 +53,11 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('inspector');
 
   const [selectedToken, setSelectedToken] = useState<Token | null>(null);
+  const [selectedLineRange, setSelectedLineRange] = useState<{
+    start: number;
+    end: number;
+  } | null>(null);
+  const [inspectorMode, setInspectorMode] = useState<'token' | 'line'>('token');
   const [activeLine, setActiveLine] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -76,12 +81,18 @@ export function App() {
     return inspectToken(analysis, selectedToken);
   }, [analysis, selectedToken]);
 
+  const lineInspection = useMemo(() => {
+    if (!selectedLineRange) return null;
+    return inspectLines(analysis, selectedLineRange.start, selectedLineRange.end);
+  }, [analysis, selectedLineRange]);
+
   const hasUnanalyzedChanges = draftCode !== analyzedCode;
 
   const handleAnalyze = () => {
     if (!draftCode.trim()) return;
     setAnalyzedCode(draftCode);
     setSelectedToken(null);
+    setSelectedLineRange(null);
     setActiveLine(null);
   };
 
@@ -93,6 +104,7 @@ export function App() {
     setDraftCode(sample.code);
     setAnalyzedCode(sample.code);
     setSelectedToken(null);
+    setSelectedLineRange(null);
     setActiveLine(null);
   };
 
@@ -105,6 +117,7 @@ export function App() {
       setDraftCode(text);
       setAnalyzedCode(text);
       setSelectedToken(null);
+      setSelectedLineRange(null);
       setActiveLine(null);
     };
     reader.readAsText(file);
@@ -128,7 +141,16 @@ export function App() {
 
   const handleSelectToken = (token: Token) => {
     setSelectedToken(token);
+    setInspectorMode('token');
     setActiveLine(token.line);
+  };
+
+  const handleSelectLineRange = (start: number, end: number) => {
+    const lo = Math.min(start, end);
+    const hi = Math.max(start, end);
+    setSelectedLineRange({ start: lo, end: hi });
+    setInspectorMode('line');
+    setActiveLine(lo);
   };
 
   const handleJumpToLine = (line: number) => {
@@ -324,8 +346,13 @@ export function App() {
             analysis={analysis}
             selectedToken={selectedToken}
             inspection={inspection}
+            selectedLineRange={selectedLineRange}
+            lineInspection={lineInspection}
+            inspectorMode={inspectorMode}
             activeLine={activeLine}
             onSelectToken={handleSelectToken}
+            onSelectLineRange={handleSelectLineRange}
+            onChangeInspectorMode={setInspectorMode}
             onJumpToLine={handleJumpToLine}
           />
         )}

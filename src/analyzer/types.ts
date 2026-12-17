@@ -163,3 +163,13 @@ export interface TokenInspection {
   inferredType?: string;
   references: LineReference[];
 }
+
+export interface LineInspection {
+  startLine: number;
+  endLine: number;
+  codePreview: string;
+  title: string;
+  purpose: string;
+  analogy: string;
+  references: LineReference[];
+}
