@@ -1,0 +1,170 @@
+:root {
+  --font-display: 'Bahnschrift', 'DIN Alternate', sans-serif;
+  --font-sans: 'Segoe UI', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+  /* Crisp Light Mode (Default) */
+  --bg-app: #f6f7f9;
+  --bg-surface: rgba(255, 255, 255, 0.92);
+  --bg-surface-elevated: #f1f5f9;
+  --bg-code: #ffffff;
+  --bg-overlay: rgba(246, 247, 249, 0.62);
+  --bg-hover: rgba(15, 23, 42, 0.045);
+  --bg-active-line: rgba(79, 70, 229, 0.09);
+  --bg-related-line: rgba(16, 185, 129, 0.07);
+  --bg-token-active: rgba(79, 70, 229, 0.18);
+  --bg-token-same: rgba(79, 70, 229, 0.09);
+
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-accent: #6366f1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent: #4f46e5;
+  --accent-strong: #4338ca;
+  --accent-soft: #eef2ff;
+  --accent-text: #4338ca;
+
+  --success: #059669;
+  --success-soft: #ecfdf5;
+  --success-border: #a7f3d0;
+  --warning: #d97706;
+  --warning-soft: #fffbeb;
+  --purple: #7c3aed;
+  --purple-soft: #f5f3ff;
+
+  /* Analogy Callout - Light */
+  --analogy-bg: #ecfdf5;
+  --analogy-border: #a7f3d0;
+  --analogy-title: #065f46;
+  --analogy-text: #064e3b;
+
+  /* Syntax colors - Light (High contrast on #FFFFFF) */
+  --syn-keyword: #7c3aed;
+  --syn-builtin: #0284c7;
+  --syn-function: #4338ca;
+  --syn-class: #b45309;
+  --syn-method: #0369a1;
+  --syn-variable: #0f172a;
+  --syn-parameter: #be123c;
+  --syn-module: #059669;
+  --syn-attribute: #1d4ed8;
+  --syn-string: #15803d;
+  --syn-number: #c2410c;
+  --syn-comment: #64748b;
+  --syn-operator: #475569;
+  --syn-decorator: #db2777;
+  --syn-punctuation: #64748b;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+}
+
+[data-theme='dark'] {
+  /* Balanced Neutral Charcoal Dark Mode with frosted glass surface */
+  --bg-app: #18181b;
+  --bg-surface: rgba(32, 32, 36, 0.86);
+  --bg-surface-elevated: rgba(39, 39, 42, 0.86);
+  --bg-code: rgba(24, 24, 28, 0.92);
+  --bg-overlay: rgba(18, 18, 22, 0.68);
+  --bg-hover: rgba(244, 244, 245, 0.06);
+  --bg-active-line: rgba(129, 140, 248, 0.14);
+  --bg-related-line: rgba(52, 211, 153, 0.08);
+  --bg-token-active: rgba(129, 140, 248, 0.28);
+  --bg-token-same: rgba(129, 140, 248, 0.14);
+
+  --border-subtle: #2e2e33;
+  --border-strong: #3f3f46;
+  --border-accent: #818cf8;
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --accent: #818cf8;
+  --accent-strong: #6366f1;
+  --accent-soft: rgba(129, 140, 248, 0.14);
+  --accent-text: #a5b4fc;
+
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.13);
+  --success-border: rgba(52, 211, 153, 0.3);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --purple: #c084fc;
+  --purple-soft: rgba(192, 132, 252, 0.14);
+
+  /* Analogy Callout - Dark */
+  --analogy-bg: rgba(16, 185, 129, 0.1);
+  --analogy-border: rgba(52, 211, 153, 0.28);
+  --analogy-title: #6ee7b7;
+  --analogy-text: #d1fae5;
+
+  /* Syntax colors - Dark (Crisp on #1C1C20) */
+  --syn-keyword: #c084fc;
+  --syn-builtin: #38bdf8;
+  --syn-function: #93c5fd;
+  --syn-class: #fcd34d;
+  --syn-method: #67e8f9;
+  --syn-variable: #f4f4f5;
+  --syn-parameter: #fda4af;
+  --syn-module: #6ee7b7;
+  --syn-attribute: #a5b4fc;
+  --syn-string: #86efac;
+  --syn-number: #fdba74;
+  --syn-comment: #71717a;
+  --syn-operator: #a1a1aa;
+  --syn-decorator: #f472b6;
+  --syn-punctuation: #71717a;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.55;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+code,
+pre,
+.mono {
+  font-family: var(--font-mono);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
